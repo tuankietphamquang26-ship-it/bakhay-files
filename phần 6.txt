@@ -1,0 +1,158 @@
+local P=game:GetService("Players") local U=game:GetService("UserInputService") local T=game:GetService("TweenService") local L=P.LocalPlayer local RS=game:GetService("ReplicatedStorage") local B=_G.BKH
+if not B or not B.spdBtn then return warn("Chay P4A!") end
+
+local hammerRainbow = false
+local function getRainbow() return Color3.fromHSV((tick() * 0.5) % 1, 1, 1) end
+B.hammerBtn.MouseButton1Click:Connect(function()
+    local c = L.Character
+    local bp = L:FindFirstChild("Backpack")
+    if not c or not bp then return end
+    for _, v in pairs(c:GetChildren()) do if v.Name == "BanHammer" then v:Destroy() end end
+    for _, v in pairs(bp:GetChildren()) do if v.Name == "BanHammer" then v:Destroy() end end
+    local tool = Instance.new("Tool") tool.Name = "BanHammer" tool.RequiresHandle = true tool.CanBeDropped = false tool.ToolTip = "10M Damage"
+    local handle = Instance.new("Part") handle.Name = "Handle" handle.Size = Vector3.new(0.4, 4, 0.4) handle.Material = Enum.Material.Metal handle.Color = Color3.fromRGB(30, 30, 30) handle.CanCollide = false handle.Parent = tool
+    local head = Instance.new("Part") head.Name = "HammerHead" head.Size = Vector3.new(2, 1.2, 4) head.Material = Enum.Material.Neon head.Color = getRainbow() head.CanCollide = false head.Parent = tool
+    local w1 = Instance.new("Weld") w1.Part0 = head w1.Part1 = handle w1.C0 = CFrame.new(0, -1.5, 0) * CFrame.Angles(0, 0, math.rad(90)) w1.Parent = head
+    local cooldown = false
+    local function hit(hitPart)
+        if cooldown then return end
+        local char = hitPart.Parent
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health > 0 and char ~= c then
+            cooldown = true
+            pcall(function() hum:TakeDamage(10000000) end)
+            if char:FindFirstChild("Humanoid") then pcall(function() char.Humanoid.Health = char.Humanoid.Health - 10000000 end) end
+            task.wait(0.2)
+            cooldown = false
+        end
+    end
+    handle.Touched:Connect(hit) head.Touched:Connect(hit)
+    tool.Parent = bp
+    hammerRainbow = true
+    task.spawn(function()
+        while hammerRainbow and tool.Parent do
+            local h = tool:FindFirstChild("HammerHead")
+            if h then h.Color = getRainbow() end
+            task.wait(0.1)
+        end
+        hammerRainbow = false
+    end)
+    B.addLog("Hammer Created!")
+end)
+
+B.dupeBtn.MouseButton1Click:Connect(function() 
+    local c=L.Character if not c then return end 
+    local tool=c:FindFirstChildOfClass("Tool") if not tool then B.addLog("Ko co tool!",true) return end 
+    local bp=L:FindFirstChild("Backpack") if not bp then return end 
+    local ok,cl=pcall(function() return tool:Clone() end) 
+    if ok and cl then cl.Parent=bp B.addLog("Dupe: "..tool.Name) else B.addLog("Dupe loi!",true) end 
+end)
+
+local isQ=false
+B.questBtn.MouseButton1Click:Connect(function() 
+    if isQ then B.addLog("Dang spam",true) return end 
+    local kw={"quest","reward","claim","finish","complete","collect","prize","gift","bonus","daily","spin","lucky","crate","chest","egg","hatch","pet","cash","coin","money","gem","token","ticket","code","redeem","trade","give","drop","achievement","level","upgrade","open"} 
+    local f={} local s={} 
+    pcall(function() 
+        for _,o in pairs(RS:GetDescendants()) do 
+            if not s[o] then s[o]=true 
+                if o:IsA("RemoteEvent") or o:IsA("RemoteFunction") then 
+                    local n=string.lower(o.Name) 
+                    for _,k in ipairs(kw) do 
+                        if n:find(k,1,true) then table.insert(f,o) break end 
+                    end 
+                end 
+            end 
+        end 
+    end) 
+    if #f==0 then B.addLog("Khong khop",true) return end 
+    B.addLog("Spam "..#f.." remote") 
+    isQ=true 
+    task.spawn(function() 
+        for _,r in pairs(f) do 
+            for i=1,1000 do 
+                pcall(function() if r:IsA("RemoteEvent") then r:FireServer() else r:InvokeServer() end end) 
+                task.wait(0.005) 
+            end 
+        end 
+        task.wait(1) isQ=false B.addLog("Xong!") 
+    end) 
+end)
+
+pcall(function() B.qb:Destroy() end) pcall(function() B.qbUp:Destroy() end) pcall(function() B.qbDn:Destroy() end)
+local function makeQB(y, txt, bg, ts) local b=Instance.new("TextButton") b.Size=UDim2.new(0,52,0,52) b.Position=UDim2.new(1,-72,1,y) b.BackgroundColor3=bg b.Text=txt b.TextColor3=Color3.new(1,1,1) b.Font=Enum.Font.SourceSansBold b.TextSize=ts b.AutoButtonColor=false b.ZIndex=10 b.Parent=B.sg Instance.new("UICorner",b).CornerRadius=UDim.new(1,0) return b end
+B.qb=makeQB(-140,"BAY",Color3.fromRGB(255,20,147),12) B.qbUp=makeQB(-200,"↑",Color3.fromRGB(0,180,180),24) B.qbDn=makeQB(-80,"↓",Color3.fromRGB(200,50,150),24)
+
+local function toggleFloat(force) 
+    local h=L.Character and L.Character:FindFirstChild("HumanoidRootPart") if not h then return end 
+    if force~=nil then B.isFloating=not force end 
+    B.isFloating=not B.isFloating 
+    if B.isFloating then 
+        B.flB.Text="FLOAT ON" B.flB.BackgroundColor3=Color3.fromRGB(0,255,255) B.flB.TextColor3=Color3.new(0,0,0) 
+        if B.floatBV then B.floatBV:Destroy() end 
+        B.floatBV=Instance.new("BodyVelocity") B.floatBV.MaxForce=Vector3.new(0,math.huge,0) B.floatBV.Velocity=Vector3.new(0,0,0) B.floatBV.Parent=h 
+    else 
+        B.flB.Text="FLOAT OFF" B.flB.BackgroundColor3=Color3.fromRGB(50,50,50) B.flB.TextColor3=Color3.new(1,1,1) 
+        if B.floatBV then B.floatBV:Destroy() end B.floatBV=nil 
+    end 
+end
+
+local function setupQB(btn, act) 
+    local drag,moved,sX,sY,sP=false,false,0,0,nil 
+    btn.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then drag=true moved=false sX=i.Position.X sY=i.Position.Y sP=btn.Position end end) 
+    U.InputChanged:Connect(function(i) if not drag then return end if i.UserInputType~=Enum.UserInputType.Touch and i.UserInputType~=Enum.UserInputType.MouseMovement then return end local dx,dy=i.Position.X-sX,i.Position.Y-sY if math.abs(dx)+math.abs(dy)>8 then moved=true end if moved then btn.Position=UDim2.new(sP.X.Scale,sP.X.Offset+dx,sP.Y.Scale,sP.Y.Offset+dy) end end) 
+    U.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then drag=false end end) 
+    btn.MouseButton1Click:Connect(function() if moved then moved=false return end act() end) 
+end
+
+setupQB(B.qb, function() 
+    if B.isDead or B.isFlying then return end 
+    local tp=B.savedSlots and B.savedSlots[B.currentSlot] if not tp then B.addLog("Chua co vi tri",true) return end 
+    local c=L.Character local h=c and c:FindFirstChild("HumanoidRootPart") local hum=c and c:FindFirstChildOfClass("Humanoid") 
+    if not(h and hum) or hum.Sit then return end 
+    B.isFlying=true B.keepToolLoop=true B.currentTool=c:FindFirstChildOfClass("Tool") 
+    B.stat.Text="Dang bay..." B.stat.TextColor3=Color3.fromRGB(255,200,0) 
+    if not B.isFloating then toggleFloat(true) end 
+    task.spawn(function() 
+        pcall(function() hum.Health=hum.MaxHealth hum.BreakJointsOnDeath=false h.Anchored=true for _,v in pairs(c:GetDescendants()) do if v:IsA("BasePart") then v.CanCollide=false end end end) 
+        local bp=tp.Position local sp=h.Position local t1,t2,t3=B.flyDuration*0.3,B.flyDuration*0.4,B.flyDuration*0.3 
+        local hp=Vector3.new(sp.X,bp.Y+B.flyHeight,sp.Z) local dp=Vector3.new(bp.X,bp.Y+B.flyHeight,bp.Z) local fp=bp+Vector3.new(0,5,0) 
+        local tw=T:Create(h,TweenInfo.new(t1,Enum.EasingStyle.Linear),{CFrame=CFrame.new(hp)}) tw:Play() tw.Completed:Wait() 
+        tw=T:Create(h,TweenInfo.new(t2,Enum.EasingStyle.Linear),{CFrame=CFrame.new(dp)}) tw:Play() tw.Completed:Wait() 
+        tw=T:Create(h,TweenInfo.new(t3,Enum.EasingStyle.Linear),{CFrame=CFrame.new(fp)}) tw:Play() tw.Completed:Wait() 
+        task.wait(0.5) B.keepToolLoop=false 
+        pcall(function() h.Anchored=false h.Velocity=Vector3.zero h.AssemblyLinearVelocity=Vector3.zero if not B.noclipEnabled then for _,v in pairs(c:GetDescendants()) do if v:IsA("BasePart") then v.CanCollide=true end end end end) 
+        task.wait(0.5) B.isFlying=false 
+        if B.isFloating then toggleFloat(false) end 
+        B.stat.Text="Ve an toan!" B.stat.TextColor3=Color3.fromRGB(0,255,150) 
+    end) 
+end)
+
+setupQB(B.qbUp, function() 
+    if B.isDead or B.isFlying then return end 
+    local c=L.Character local h=c and c:FindFirstChild("HumanoidRootPart") local hum=c and c:FindFirstChildOfClass("Humanoid") 
+    if not(h and hum) or hum.Sit then return end 
+    B.isFlying=true 
+    task.spawn(function() 
+        pcall(function() hum.Health=hum.MaxHealth h.Anchored=true for _,v in pairs(c:GetDescendants()) do if v:IsA("BasePart") then v.CanCollide=false end end end) 
+        pcall(function() local tw=T:Create(h,TweenInfo.new(B.flyDuration,Enum.EasingStyle.Linear),{CFrame=CFrame.new(h.Position+Vector3.new(0,B.flyHeight,0))}) tw:Play() tw.Completed:Wait() end) 
+        pcall(function() h.Anchored=false if not B.noclipEnabled then for _,v in pairs(c:GetDescendants()) do if v:IsA("BasePart") then v.CanCollide=true end end end end) 
+        if not B.isFloating then toggleFloat(true) end 
+        B.isFlying=false B.stat.Text="Da len." B.stat.TextColor3=Color3.fromRGB(0,255,200) 
+    end) 
+end)
+
+setupQB(B.qbDn, function() 
+    if B.isDead or B.isFlying then return end 
+    local c=L.Character local h=c and c:FindFirstChild("HumanoidRootPart") local hum=c and c:FindFirstChildOfClass("Humanoid") 
+    if not(h and hum) or hum.Sit then return end 
+    B.isFlying=true 
+    if B.isFloating then toggleFloat(false) end 
+    task.spawn(function() 
+        pcall(function() hum.Health=hum.MaxHealth h.Anchored=true for _,v in pairs(c:GetDescendants()) do if v:IsA("BasePart") then v.CanCollide=false end end end) 
+        pcall(function() local tw=T:Create(h,TweenInfo.new(B.flyDuration,Enum.EasingStyle.Linear),{CFrame=CFrame.new(h.Position-Vector3.new(0,B.flyHeight,0))}) tw:Play() tw.Completed:Wait() end) 
+        pcall(function() h.Anchored=false if not B.noclipEnabled then for _,v in pairs(c:GetDescendants()) do if v:IsA("BasePart") then v.CanCollide=true end end end end) 
+        B.isFlying=false B.stat.Text="Da xuong." B.stat.TextColor3=Color3.fromRGB(0,255,200) 
+    end) 
+end)
+B.addLog("P4B: Loaded OK.")
