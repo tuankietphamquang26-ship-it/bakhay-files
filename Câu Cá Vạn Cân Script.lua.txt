@@ -1,0 +1,194 @@
+-- ============================================================
+--  MENU CÂU CÁ VẠN CÂN  (GameGuardian Lua)  
+
+-- ============================================================
+
+-- ====== CẤU HÌNH 2 URL ======
+local API_URL = "https://dulcet-rabanadas-5c62f1.netlify.app/api/key/verify" -- URL 1: API kiểm tra key
+local WEB_URL = "https://link4sub.com/es3rhnuz"                -- URL 2: web lấy key (gán vào nút "Lấy key")
+
+local MENU_TITLE = "🔥 Menu Hack Câu Cá Vạn Cân By Telegram @ciscimoddervn"
+local KEY_FILE   = (gg.EXT_STORAGE or "/sdcard") .. "/.00.txt"
+local SAVE_SEC   = 60 * 60 -- lưu key 1 tiếng
+local GETKEY_FILE = (gg.EXT_STORAGE or "/sdcard") .. "/.000.txt"
+
+-- ====== TIỆN ÍCH ======
+-- Lưu key kèm thời điểm xác thực thành công (dòng 1: key, dòng 2: os.time())
+local function saveKey(k)
+  local f = io.open(KEY_FILE, "w")
+  if f then f:write(k, "\n", tostring(os.time())) f:close() end
+end
+
+local function clearKey()
+  local f = io.open(KEY_FILE, "w")
+  if f then f:write("") f:close() end
+end
+
+-- Ghi nhớ đã bấm "Lấy key" (sống qua các lần chạy lại script, trong 1 tiếng)
+local function markGetKey()
+  local f = io.open(GETKEY_FILE, "w")
+  if f then f:write(tostring(os.time())) f:close() end
+end
+
+local function clearGetKey()
+  local f = io.open(GETKEY_FILE, "w")
+  if f then f:write("") f:close() end
+end
+
+local function hasPressedGetKey()
+  local f = io.open(GETKEY_FILE, "r")
+  if not f then return false end
+  local ts = tonumber(f:read("*l") or "")
+  f:close()
+  return ts ~= nil and os.time() - ts >= 0 and os.time() - ts < SAVE_SEC
+end
+
+-- Trả về key đã lưu nếu còn trong 1 tiếng, ngược lại nil
+local function loadSavedKey()
+  local f = io.open(KEY_FILE, "r")
+  if not f then return nil end
+  local k  = f:read("*l")
+  local ts = tonumber(f:read("*l") or "")
+  f:close()
+  if k and k ~= "" and ts and os.time() - ts >= 0 and os.time() - ts < SAVE_SEC then
+    return k
+  end
+  return nil
+end
+
+-- Mở trình duyệt tới trang lấy key (kèm copy link phòng khi không mở được)
+local function openWeb()
+  gg.copyText(WEB_URL, false)
+  local base = 'am start --user 0 -a android.intent.action.VIEW -f 0x10000000 -d "' .. WEB_URL .. '"'
+  local cmds = {
+    base .. ' >/dev/null 2>&1',
+    'su -c \'' .. base .. '\' >/dev/null 2>&1',
+    'cmd activity start-activity -a android.intent.action.VIEW -d "' .. WEB_URL .. '" >/dev/null 2>&1',
+  }
+  local opened = false
+  for _, c in ipairs(cmds) do
+    local ok, a, b, code = pcall(os.execute, c)
+    -- Lua 5.3: os.execute trả (true|nil, "exit", code); Lua 5.1: trả số
+    if ok and (a == true or a == 0 or code == 0) then opened = true break end
+  end
+  if opened then
+    gg.toast("Đang mở trang lấy key...")
+  else
+    gg.toast("Không tự mở được, link đã copy - dán vào trình duyệt")
+  end
+end
+
+-- Gọi API kiểm tra key. Trả về: true / false, thông báo
+local function verifyKey(key)
+  local body = '{"key":"' .. key .. '"}'
+  local ok, res = pcall(gg.makeRequest, API_URL,
+    { ["Content-Type"] = "application/json" }, body)
+  if not ok or type(res) ~= "table" or not res.content then
+    return false, "Không kết nối được máy chủ"
+  end
+  local c = res.content
+  if c:find('"ok"%s*:%s*true') then return true, "OK" end
+  local err = c:match('"error"%s*:%s*"([%w_]+)"') or "invalid_key"
+  local map = {
+    invalid_key = "Key không đúng",
+    expired     = "Key đã hết hạn",
+    revoked     = "Key đã bị thu hồi",
+    bad_request = "Key sai định dạng",
+  }
+  return false, map[err] or err
+end
+
+-- ====== MÀN HÌNH KEY ======
+-- Trả về true nếu key hợp lệ, false/nil nếu người dùng thoát
+local function keyScreen()
+  -- Còn key đã lưu trong 1 tiếng -> tự kiểm tra lại với API, hợp lệ thì vào thẳng
+  local saved = loadSavedKey()
+  if saved then
+    gg.toast("Đang kiểm tra key đã lưu...")
+    local ok = verifyKey(saved)
+    if ok then
+      gg.toast("✅ Key còn hạn")
+      return true
+    end
+    clearKey()
+  end
+
+  local msg = ""
+  -- true nếu đã bấm "Lấy key" (kể cả ở lần chạy trước, trong vòng 1 tiếng)
+  local pressedGetKey = hasPressedGetKey()
+  while true do
+    local pick = gg.choice({
+      "🔑 Nhập key",
+      "🌐 Lấy key",
+    }, nil, "🔒 Cần key để vào menu" .. (msg ~= "" and ("\n⚠ " .. msg) or ""))
+
+    if pick == nil then return false end
+
+    if pick == 2 then
+      pressedGetKey = true
+      markGetKey()
+      msg = ""
+      openWeb()
+    elseif pick == 1 then
+      if not pressedGetKey then
+        -- Chưa bấm Lấy key: không gọi API, không nhận key
+        msg = "Bạn phải bấm 'Lấy key' trước, rồi mới nhập key"
+      else
+        local input = gg.prompt({ "(XXXXX-XXXXX-XXXXX-XXXXX)" }, { "" }, { "text" })
+        if input and input[1] and input[1] ~= "" then
+          local key = input[1]:gsub("%s+", ""):upper()
+          gg.toast("Đang kiểm tra key...")
+          local ok, why = verifyKey(key)
+          if ok then
+            saveKey(key)
+            clearGetKey()
+            gg.toast("✅ Key hợp lệ")
+            return true
+          else
+            msg = why
+          end
+        end
+      end
+    end
+  end
+end
+
+-- ====== CHỨC NĂNG (CHƯA LÀM - CHỈ UI) ======
+-- Sau này viết logic vào từng hàm dưới đây.
+local function hackLevel()      gg.toast("Hack Level") end
+local function hackLevelSkill() gg.toast("Hack Level Skill") end
+local function hackLevelNV()    gg.toast("Hack Level Nhân Vật") end
+local function hackSoLuongCa()  gg.toast("Hack Số Lượng Cá") end
+local function hackBichMoi()    gg.toast("Hack Số Bịch Mồi Câu") end
+
+-- ====== MENU CHÍNH ======
+local ITEMS = {
+  "💧 Hack Level",
+  "🔥 Hack Level Skill",
+  "👤 Hack Level Nhân Vật",
+  "🐟 Hack Số Lượng Cá",
+  "🎣 Hack Số Bịch Mồi Câu",
+}
+local ACTIONS = { hackLevel, hackLevelSkill, hackLevelNV, hackSoLuongCa, hackBichMoi }
+
+local function mainMenu()
+  local pick = gg.choice(ITEMS, nil, MENU_TITLE)
+  if pick == nil then return false end -- bấm HUỶ -> ẩn menu, chờ bấm icon GG
+  ACTIONS[pick]()
+  return true
+end
+
+-- ====== CHẠY ======
+gg.setVisible(false)
+if not keyScreen() then
+  gg.toast("Đã thoát")
+  os.exit()
+end
+
+while true do
+  if gg.isVisible(true) then
+    gg.setVisible(false)
+    mainMenu()
+  end
+  gg.sleep(100)
+end
