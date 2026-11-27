@@ -1,0 +1,542 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local LP = Players.LocalPlayer
+local PG = LP:WaitForChild("PlayerGui")
+
+local savedPosition = nil
+local isFlying = false
+local isFloating = false
+local floatBV = nil
+local isDead = false
+local currentTool = nil
+local keepToolLoop = false
+local FlySpeed = 1.0
+local antiRagdollEnabled = true
+local flyHeight = 50
+
+local ToggleFloat
+local KeepToolOnHand
+
+local sg = Instance.new("ScreenGui")
+sg.Name = "BaKhayHub"
+sg.ResetOnSpawn = false
+sg.IgnoreGuiInset = true
+sg.DisplayOrder = 999
+sg.Parent = PG
+
+local mf = Instance.new("Frame")
+mf.Size = UDim2.new(0, 340, 0, 420)
+mf.Position = UDim2.new(0.5, -170, 0.5, -210)
+mf.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+mf.BorderSizePixel = 0
+mf.Active = true
+mf.ClipsDescendants = true
+mf.Parent = sg
+Instance.new("UICorner", mf).CornerRadius = UDim.new(0, 12)
+
+local tb = Instance.new("Frame")
+tb.Size = UDim2.new(1, 0, 0, 40)
+tb.BackgroundColor3 = Color3.fromRGB(30, 15, 25)
+tb.BorderSizePixel = 0
+tb.Active = true
+tb.Parent = mf
+Instance.new("UICorner", tb).CornerRadius = UDim.new(0, 12)
+
+local tt = Instance.new("TextLabel")
+tt.Size = UDim2.new(1, -80, 1, 0)
+tt.Position = UDim2.new(0, 12, 0, 0)
+tt.BackgroundTransparency = 1
+tt.Text = "BaKhayHub"
+tt.TextColor3 = Color3.fromRGB(255, 105, 180)
+tt.Font = Enum.Font.SourceSansBold
+tt.TextSize = 16
+tt.TextXAlignment = Enum.TextXAlignment.Left
+tt.Parent = tb
+
+local minB = Instance.new("TextButton")
+minB.Size = UDim2.new(0, 30, 0, 30)
+minB.Position = UDim2.new(1, -75, 0, 5)
+minB.BackgroundColor3 = Color3.fromRGB(200, 150, 0)
+minB.Text = "-"
+minB.TextColor3 = Color3.new(1, 1, 1)
+minB.Font = Enum.Font.SourceSansBold
+minB.TextSize = 20
+minB.Parent = tb
+Instance.new("UICorner", minB).CornerRadius = UDim.new(0, 8)
+
+local clB = Instance.new("TextButton")
+clB.Size = UDim2.new(0, 30, 0, 30)
+clB.Position = UDim2.new(1, -40, 0, 5)
+clB.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+clB.Text = "X"
+clB.TextColor3 = Color3.new(1, 1, 1)
+clB.Font = Enum.Font.SourceSansBold
+clB.TextSize = 14
+clB.Parent = tb
+Instance.new("UICorner", clB).CornerRadius = UDim.new(0, 8)
+clB.MouseButton1Click:Connect(function() sg:Destroy() end)
+
+local cf = Instance.new("Frame")
+cf.Size = UDim2.new(1, 0, 1, -40)
+cf.Position = UDim2.new(0, 0, 0, 40)
+cf.BackgroundTransparency = 1
+cf.Parent = mf
+
+local minimized = false
+minB.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    if minimized then
+        minB.Text = "+"
+        cf.Visible = false
+        mf.Size = UDim2.new(0, 340, 0, 40)
+    else
+        minB.Text = "-"
+        cf.Visible = true
+        mf.Size = UDim2.new(0, 340, 0, 420)
+    end
+end)
+
+local stat = Instance.new("TextLabel")
+stat.Size = UDim2.new(1, -24, 0, 18)
+stat.Position = UDim2.new(0, 12, 0, 5)
+stat.BackgroundTransparency = 1
+stat.Text = "Chưa lưu vị trí."
+stat.TextColor3 = Color3.fromRGB(200, 200, 200)
+stat.Font = Enum.Font.SourceSansBold
+stat.TextSize = 11
+stat.TextXAlignment = Enum.TextXAlignment.Left
+stat.Parent = cf
+
+local saveB = Instance.new("TextButton")
+saveB.Size = UDim2.new(0, 78, 0, 42)
+saveB.Position = UDim2.new(0, 12, 0, 28)
+saveB.BackgroundColor3 = Color3.fromRGB(0, 150, 200)
+saveB.Text = "LƯU"
+saveB.TextColor3 = Color3.new(1, 1, 1)
+saveB.Font = Enum.Font.SourceSansBold
+saveB.TextSize = 12
+saveB.Parent = cf
+Instance.new("UICorner", saveB).CornerRadius = UDim.new(0, 8)
+
+local tpB = Instance.new("TextButton")
+tpB.Size = UDim2.new(0, 180, 0, 42)
+tpB.Position = UDim2.new(0, 96, 0, 28)
+tpB.BackgroundColor3 = Color3.fromRGB(255, 20, 147)
+tpB.Text = "BAY VỀ"
+tpB.TextColor3 = Color3.new(1, 1, 1)
+tpB.Font = Enum.Font.SourceSansBold
+tpB.TextSize = 12
+tpB.Parent = cf
+Instance.new("UICorner", tpB).CornerRadius = UDim.new(0, 8)
+
+local upB = Instance.new("TextButton")
+upB.Size = UDim2.new(0, 48, 0, 42)
+upB.Position = UDim2.new(0, 282, 0, 28)
+upB.BackgroundColor3 = Color3.fromRGB(0, 180, 180)
+upB.Text = "UP"
+upB.TextColor3 = Color3.new(1, 1, 1)
+upB.Font = Enum.Font.SourceSansBold
+upB.TextSize = 12
+upB.Parent = cf
+Instance.new("UICorner", upB).CornerRadius = UDim.new(0, 8)
+
+local flB = Instance.new("TextButton")
+flB.Size = UDim2.new(0, 154, 0, 42)
+flB.Position = UDim2.new(0, 12, 0, 75)
+flB.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+flB.Text = "FLOAT OFF"
+flB.TextColor3 = Color3.new(1, 1, 1)
+flB.Font = Enum.Font.SourceSansBold
+flB.TextSize = 11
+flB.Parent = cf
+Instance.new("UICorner", flB).CornerRadius = UDim.new(0, 8)
+
+local arB = Instance.new("TextButton")
+arB.Size = UDim2.new(0, 154, 0, 42)
+arB.Position = UDim2.new(0, 172, 0, 75)
+arB.BackgroundColor3 = Color3.fromRGB(0, 180, 100)
+arB.Text = "ANTI ON"
+arB.TextColor3 = Color3.new(1, 1, 1)
+arB.Font = Enum.Font.SourceSansBold
+arB.TextSize = 11
+arB.Parent = cf
+Instance.new("UICorner", arB).CornerRadius = UDim.new(0, 8)
+
+local hL = Instance.new("TextLabel")
+hL.Size = UDim2.new(0, 316, 0, 18)
+hL.Position = UDim2.new(0, 12, 0, 122)
+hL.BackgroundTransparency = 1
+hL.Text = "Cao: " .. flyHeight
+hL.TextColor3 = Color3.fromRGB(255, 200, 255)
+hL.Font = Enum.Font.SourceSansBold
+hL.TextSize = 11
+hL.TextXAlignment = Enum.TextXAlignment.Left
+hL.Parent = cf
+
+local st = Instance.new("Frame")
+st.Size = UDim2.new(0, 316, 0, 20)
+st.Position = UDim2.new(0, 12, 0, 143)
+st.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+st.BorderSizePixel = 0
+st.Parent = cf
+Instance.new("UICorner", st).CornerRadius = UDim.new(0, 10)
+
+local sf = Instance.new("Frame")
+sf.Size = UDim2.new(0.09, 0, 1, 0)
+sf.BackgroundColor3 = Color3.fromRGB(255, 20, 147)
+sf.BorderSizePixel = 0
+sf.Parent = st
+Instance.new("UICorner", sf).CornerRadius = UDim.new(0, 10)
+
+local sk = Instance.new("Frame")
+sk.Size = UDim2.new(0, 18, 0, 18)
+sk.Position = UDim2.new(0.09, -9, 0.5, -9)
+sk.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+sk.BorderSizePixel = 0
+sk.ZIndex = 2
+sk.Parent = st
+Instance.new("UICorner", sk).CornerRadius = UDim.new(1, 0)
+
+local logSF = Instance.new("ScrollingFrame")
+logSF.Size = UDim2.new(0, 316, 0, 195)
+logSF.Position = UDim2.new(0, 12, 0, 175)
+logSF.BackgroundColor3 = Color3.fromRGB(5, 5, 5)
+logSF.BorderSizePixel = 0
+logSF.ScrollBarThickness = 4
+logSF.CanvasSize = UDim2.new(0, 0, 0, 0)
+logSF.Parent = cf
+Instance.new("UICorner", logSF).CornerRadius = UDim.new(0, 6)
+
+local logL = Instance.new("TextLabel")
+logL.Size = UDim2.new(1, -8, 0, 0)
+logL.Position = UDim2.new(0, 4, 0, 4)
+logL.BackgroundTransparency = 1
+logL.Text = "Log:"
+logL.TextColor3 = Color3.fromRGB(0, 255, 150)
+logL.Font = Enum.Font.Code
+logL.TextSize = 10
+logL.TextXAlignment = Enum.TextXAlignment.Left
+logL.TextYAlignment = Enum.TextYAlignment.Top
+logL.TextWrapped = true
+logL.Parent = logSF
+
+local logs = {}
+local function addLog(m, e)
+    table.insert(logs, (e and "[!] " or "[+] ") .. tostring(m))
+    if #logs > 30 then table.remove(logs, 1) end
+    logL.Text = table.concat(logs, "\n")
+    logSF.CanvasSize = UDim2.new(0, 0, 0, logL.TextBounds.Y + 10)
+    logSF.CanvasPosition = Vector2.new(0, math.max(0, logSF.CanvasSize.Y.Offset - logSF.AbsoluteSize.Y))
+end
+
+local SMIN, SMAX = 5, 500
+
+local function setRel(r)
+    r = math.clamp(r, 0, 1)
+    local raw = SMIN + r * (SMAX - SMIN)
+    flyHeight = math.floor(raw / 5) * 5
+    if flyHeight < SMIN then flyHeight = SMIN end
+    if flyHeight > SMAX then flyHeight = SMAX end
+    local r2 = (flyHeight - SMIN) / (SMAX - SMIN)
+    sf.Size = UDim2.new(r2, 0, 1, 0)
+    sk.Position = UDim2.new(r2, -9, 0.5, -9)
+    hL.Text = "Cao: " .. flyHeight
+end
+
+setRel(0.09)
+
+function ToggleFloat(forceState)
+    local c = LP.Character
+    local h = c and c:FindFirstChild("HumanoidRootPart")
+    if not h then return end
+    if forceState ~= nil then isFloating = not forceState end
+    isFloating = not isFloating
+    if isFloating then
+        flB.Text = "FLOAT ON"
+        flB.BackgroundColor3 = Color3.fromRGB(0, 255, 255)
+        flB.TextColor3 = Color3.new(0, 0, 0)
+        if floatBV then floatBV:Destroy() end
+        floatBV = Instance.new("BodyVelocity")
+        floatBV.MaxForce = Vector3.new(0, math.huge, 0)
+        floatBV.Velocity = Vector3.new(0, 0, 0)
+        floatBV.Parent = h
+    else
+        flB.Text = "FLOAT OFF"
+        flB.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+        flB.TextColor3 = Color3.new(1, 1, 1)
+        if floatBV then floatBV:Destroy() end
+        floatBV = nil
+    end
+end
+
+function KeepToolOnHand()
+    while keepToolLoop do
+        local c = LP.Character
+        local h = c and c:FindFirstChild("HumanoidRootPart")
+        if c and currentTool and currentTool.Parent == c then
+            local hd = currentTool:FindFirstChild("Handle")
+            if hd and h then hd.CFrame = h.CFrame end
+        end
+        task.wait(0.05)
+    end
+end
+
+local function doFlyBack()
+    if isDead or isFlying then addLog("Ko bay duoc", true) return end
+    if not savedPosition then addLog("Chua luu vi tri", true) return end
+    local c = LP.Character
+    local h = c and c:FindFirstChild("HumanoidRootPart")
+    local hum = c and c:FindFirstChildOfClass("Humanoid")
+    if not (h and hum) then addLog("Ko co nhan vat", true) return end
+    isFlying = true
+    keepToolLoop = true
+    currentTool = c:FindFirstChildOfClass("Tool")
+    stat.Text = "Dang bay..."
+    stat.TextColor3 = Color3.fromRGB(255, 200, 0)
+    addLog("Bay ve cao " .. flyHeight)
+    if not isFloating then ToggleFloat(true) end
+    task.spawn(KeepToolOnHand)
+    task.spawn(function()
+        pcall(function()
+            hum.MaxHealth = math.huge
+            hum.Health = math.huge
+            hum.BreakJointsOnDeath = false
+            h.Anchored = true
+            for _, v in pairs(c:GetDescendants()) do
+                if v:IsA("BasePart") then v.CanCollide = false end
+            end
+        end)
+        local bp = savedPosition.Position
+        local sp = h.Position
+        local hp = Vector3.new(sp.X, bp.Y + flyHeight, sp.Z)
+        local dp = Vector3.new(bp.X, bp.Y + flyHeight, bp.Z)
+        local function Tw(t, n)
+            addLog(n)
+            local tw = TweenService:Create(h, TweenInfo.new(FlySpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(t)})
+            pcall(function() tw:Play(); tw.Completed:Wait() end)
+        end
+        addLog("Vot len...")
+        h.CFrame = CFrame.new(hp)
+        task.wait(0.2)
+        Tw(dp, "Bay ngang...")
+        task.wait(0.1)
+        Tw(bp + Vector3.new(0, 3, 0), "Ha canh...")
+        task.wait(0.5)
+        keepToolLoop = false
+        pcall(function()
+            h.Anchored = false
+            hum.MaxHealth = 100
+            hum.Health = 100
+            for _, v in pairs(c:GetDescendants()) do
+                if v:IsA("BasePart") then v.CanCollide = true end
+            end
+        end)
+        isFlying = false
+        if isFloating then ToggleFloat(false) end
+        stat.Text = "Ve an toan!"
+        stat.TextColor3 = Color3.fromRGB(0, 255, 150)
+        addLog("Hoan tat")
+    end)
+end
+
+tpB.MouseButton1Click:Connect(doFlyBack)
+flB.MouseButton1Click:Connect(function() ToggleFloat(nil) end)
+
+arB.MouseButton1Click:Connect(function()
+    antiRagdollEnabled = not antiRagdollEnabled
+    if antiRagdollEnabled then
+        arB.Text = "ANTI ON"
+        arB.BackgroundColor3 = Color3.fromRGB(0, 180, 100)
+        addLog("Anti ON")
+    else
+        arB.Text = "ANTI OFF"
+        arB.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+        addLog("Anti OFF")
+    end
+end)
+
+saveB.MouseButton1Click:Connect(function()
+    local c = LP.Character
+    local h = c and c:FindFirstChild("HumanoidRootPart")
+    if h then
+        savedPosition = h.CFrame
+        stat.Text = "Da luu vi tri!"
+        stat.TextColor3 = Color3.fromRGB(0, 255, 150)
+        addLog("Luu: " .. tostring(h.Position))
+    end
+end)
+
+upB.MouseButton1Click:Connect(function()
+    if isDead or isFlying then addLog("Ko bay duoc", true) return end
+    local c = LP.Character
+    local h = c and c:FindFirstChild("HumanoidRootPart")
+    local hum = c and c:FindFirstChildOfClass("Humanoid")
+    if not (h and hum) then addLog("Ko co nhan vat", true) return end
+    isFlying = true
+    addLog("Bay len " .. flyHeight)
+    task.spawn(function()
+        pcall(function()
+            hum.MaxHealth = math.huge
+            hum.Health = math.huge
+            h.Anchored = true
+            for _, v in pairs(c:GetDescendants()) do
+                if v:IsA("BasePart") then v.CanCollide = false end
+            end
+        end)
+        pcall(function()
+            local tw = TweenService:Create(h, TweenInfo.new(FlySpeed, Enum.EasingStyle.Linear),
+                {CFrame = CFrame.new(h.Position + Vector3.new(0, flyHeight, 0))})
+            tw:Play()
+            tw.Completed:Wait()
+        end)
+        pcall(function()
+            h.Anchored = false
+            for _, v in pairs(c:GetDescendants()) do
+                if v:IsA("BasePart") then v.CanCollide = true end
+            end
+        end)
+        if not isFloating then ToggleFloat(true) end
+        isFlying = false
+        stat.Text = "Da len. FLOAT on"
+        stat.TextColor3 = Color3.fromRGB(0, 255, 200)
+        addLog("Len xong")
+    end)
+end)
+
+RunService.Heartbeat:Connect(function()
+    local c = LP.Character
+    local hum = c and c:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    if isFlying and (hum.Health < hum.MaxHealth or hum.Health <= 0) then
+        hum.MaxHealth = math.huge
+        hum.Health = math.huge
+    end
+    if antiRagdollEnabled then
+        local s = hum:GetState()
+        if s == Enum.HumanoidStateType.Ragdoll or s == Enum.HumanoidStateType.FallingDown then
+            hum:ChangeState(Enum.HumanoidStateType.Running)
+        end
+    end
+end)
+
+-- DRAG + SLIDER qua UIS global
+local function inR(g, x, y)
+    local a = g.AbsolutePosition
+    local s = g.AbsoluteSize
+    return x >= a.X and x <= a.X + s.X and y >= a.Y and y <= a.Y + s.Y
+end
+
+local dm = nil
+local dsx, dsy, dsp = 0, 0, nil
+local srS, srX, srW = 0, 0, 316
+
+UIS.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+        local x, y = i.Position.X, i.Position.Y
+        if mf.Visible and cf.Visible and inR(st, x, y) then
+            dm = "slider"
+            srX = x
+            srS = (flyHeight - SMIN) / (SMAX - SMIN)
+            srW = st.AbsoluteSize.X
+            if srW <= 0 then srW = 316 end
+        elseif inR(tb, x, y) and not inR(minB, x, y) and not inR(clB, x, y) then
+            dm = "frame"
+            dsx = x
+            dsy = y
+            dsp = mf.Position
+        end
+    end
+end)
+
+UIS.InputChanged:Connect(function(i)
+    if i.UserInputType ~= Enum.UserInputType.Touch and i.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+    local x, y = i.Position.X, i.Position.Y
+    if dm == "slider" then
+        setRel(srS + (x - srX) / srW)
+    elseif dm == "frame" then
+        mf.Position = UDim2.new(dsp.X.Scale, dsp.X.Offset + (x - dsx), dsp.Y.Scale, dsp.Y.Offset + (y - dsy))
+    end
+end)
+
+UIS.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+        dm = nil
+    end
+end)
+
+-- QUICK BAR
+local qb = Instance.new("TextButton")
+qb.Size = UDim2.new(0, 52, 0, 52)
+qb.Position = UDim2.new(1, -72, 1, -140)
+qb.BackgroundColor3 = Color3.fromRGB(255, 20, 147)
+qb.Text = "BAY"
+qb.TextColor3 = Color3.new(1, 1, 1)
+qb.Font = Enum.Font.SourceSansBold
+qb.TextSize = 12
+qb.AutoButtonColor = false
+qb.ZIndex = 10
+qb.Parent = sg
+Instance.new("UICorner", qb).CornerRadius = UDim.new(1, 0)
+
+local qDrag = false
+local qSX, qSY, qSP = 0, 0, nil
+local qMoved = false
+
+qb.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+        qDrag = true
+        qMoved = false
+        qSX = i.Position.X
+        qSY = i.Position.Y
+        qSP = qb.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(i)
+    if not qDrag then return end
+    if i.UserInputType ~= Enum.UserInputType.Touch and i.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+    local dx = i.Position.X - qSX
+    local dy = i.Position.Y - qSY
+    if math.abs(dx) + math.abs(dy) > 8 then qMoved = true end
+    if qMoved then
+        qb.Position = UDim2.new(qSP.X.Scale, qSP.X.Offset + dx, qSP.Y.Scale, qSP.Y.Offset + dy)
+    end
+end)
+
+UIS.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+        qDrag = false
+    end
+end)
+
+qb.MouseButton1Click:Connect(function()
+    if qMoved then qMoved = false return end
+    doFlyBack()
+end)
+
+LP.CharacterAdded:Connect(function(c)
+    isFlying = false
+    isFloating = false
+    isDead = false
+    keepToolLoop = false
+    floatBV = nil
+    flB.Text = "FLOAT OFF"
+    flB.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    flB.TextColor3 = Color3.new(1, 1, 1)
+    stat.Text = "Da hoi sinh"
+    stat.TextColor3 = Color3.fromRGB(0, 255, 150)
+    addLog("Respawn")
+    local hum = c:WaitForChild("Humanoid")
+    hum.Died:Connect(function()
+        if not isFlying then
+            isDead = true
+            addLog("Da chet", true)
+            stat.Text = "Da chet"
+            stat.TextColor3 = Color3.fromRGB(255, 50, 50)
+        end
+    end)
+end)
+
+addLog("BaKhayHub loaded")
