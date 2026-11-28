@@ -1,0 +1,67 @@
+-- ==========================================
+-- BAKHAY HUB AUTO LOADER (FULL LINK)
+-- Load tất cả 6 phần từ GitHub trong 1 lần chạy
+-- ==========================================
+
+local function log(msg, isErr)
+    local timestamp = os.date("%H:%M:%S")
+    local prefix = "[BaKhayHub " .. timestamp .. "] "
+    if isErr then
+        warn(prefix .. msg)
+    else
+        print(prefix .. msg)
+    end
+end
+
+log("Bắt đầu load BaKhayHub...")
+
+-- Phần 1
+log("Đang tải phần 1...")
+local ok1, err1 = pcall(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/tuankietphamquang26-ship-it/bakhay-files/main/ph%E1%BA%A7n%201.txt", true))()
+end)
+if ok1 then log("Phần 1 OK.") else log("Phần 1 LỖI: " .. tostring(err1), true) end
+task.wait(0.05)
+
+-- Phần 2
+log("Đang tải phần 2...")
+local ok2, err2 = pcall(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/tuankietphamquang26-ship-it/bakhay-files/main/ph%E1%BA%A7n%202.txt", true))()
+end)
+if ok2 then log("Phần 2 OK.") else log("Phần 2 LỖI: " .. tostring(err2), true) end
+task.wait(0.05)
+
+-- Phần 3
+log("Đang tải phần 3...")
+local ok3, err3 = pcall(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/tuankietphamquang26-ship-it/bakhay-files/main/ph%E1%BA%A7n%203.txt", true))()
+end)
+if ok3 then log("Phần 3 OK.") else log("Phần 3 LỖI: " .. tostring(err3), true) end
+task.wait(0.05)
+
+-- Phần 4
+log("Đang tải phần 4...")
+local ok4, err4 = pcall(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/tuankietphamquang26-ship-it/bakhay-files/main/ph%E1%BA%A7n%204A1%2C..txt", true))()
+end)
+if ok4 then log("Phần 4 OK.") else log("Phần 4 LỖI: " .. tostring(err4), true) end
+task.wait(0.05)
+
+-- Phần 5
+log("Đang tải phần 5...")
+local ok5, err5 = pcall(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/tuankietphamquang26-ship-it/bakhay-files/main/ph%E1%BA%A7n%205.txt", true))()
+end)
+if ok5 then log("Phần 5 OK.") else log("Phần 5 LỖI: " .. tostring(err5), true) end
+task.wait(0.05)
+
+-- Phần 6
+log("Đang tải phần 6...")
+local ok6, err6 = pcall(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/tuankietphamquang26-ship-it/bakhay-files/main/ph%E1%BA%A7n%206.txt", true))()
+end)
+if ok6 then log("Phần 6 OK.") else log("Phần 6 LỖI: " .. tostring(err6), true) end
+
+log("=====================================")
+log("Hoàn tất load BaKhayHub.")
+log("=====================================")
