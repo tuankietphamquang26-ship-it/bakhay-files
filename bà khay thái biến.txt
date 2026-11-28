@@ -1,0 +1,365 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local LP = Players.LocalPlayer
+
+local sg = Instance.new("ScreenGui")
+sg.Name = "VexAuraSex"
+sg.ResetOnSpawn = false
+sg.Parent = game:GetService("CoreGui")
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 300, 0, 380)
+mainFrame.Position = UDim2.new(0, 20, 0.5, -190)
+mainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.ClipsDescendants = true -- CHỐNG TRÀN
+mainFrame.Parent = sg
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 8)
+local stroke = Instance.new("UIStroke", mainFrame)
+stroke.Color = Color3.fromRGB(255, 50, 50)
+stroke.Thickness = 2
+
+local miniBtn = Instance.new("TextButton")
+miniBtn.Size = UDim2.new(0, 35, 0, 30)
+miniBtn.Position = UDim2.new(1, -45, 0, 0)
+miniBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+miniBtn.Text = "👹"
+miniBtn.TextColor3 = Color3.new(1, 1, 1)
+miniBtn.Font = Enum.Font.GothamBold
+miniBtn.TextSize = 16
+miniBtn.Parent = mainFrame
+local miniCorner = Instance.new("UICorner", miniBtn)
+miniCorner.CornerRadius = UDim.new(0, 6)
+
+local title = Instance.new("TextButton")
+title.Size = UDim2.new(1, -45, 0, 30)
+title.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+title.BorderSizePixel = 0
+title.Text = "VexAuraSex"
+title.TextColor3 = Color3.fromRGB(255, 50, 50)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
+title.Parent = mainFrame
+Instance.new("UICorner", title).CornerRadius = UDim.new(0, 8)
+
+local dragging = false
+local dragStart, startPos, dragInput
+local function setupDrag(handle)
+    handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true; dragStart = input.Position; startPos = mainFrame.Position
+        end
+    end)
+    handle.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+    end)
+end
+setupDrag(title)
+setupDrag(miniBtn)
+UIS.InputChanged:Connect(function(input)
+    if dragging and input == dragInput then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
+end)
+
+local isMini = false
+miniBtn.MouseButton1Click:Connect(function()
+    isMini = not isMini
+    if isMini then
+        mainFrame.Size = UDim2.new(0, 40, 0, 40)
+        mainFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+        mainFrame.ClipsDescendants = true
+        title.Visible = false
+        miniBtn.Size = UDim2.new(1, 0, 1, 0)
+        miniBtn.Position = UDim2.new(0, 0, 0, 0)
+        miniBtn.TextSize = 24
+        miniCorner.CornerRadius = UDim.new(1, 0)
+        for _, v in pairs(mainFrame:GetChildren()) do if v ~= miniBtn then v.Visible = false end end
+    else
+        mainFrame.Size = UDim2.new(0, 300, 0, 380)
+        mainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+        mainFrame.ClipsDescendants = true
+        title.Visible = true
+        miniBtn.Size = UDim2.new(0, 35, 0, 30)
+        miniBtn.Position = UDim2.new(1, -45, 0, 0)
+        miniBtn.TextSize = 16
+        miniCorner.CornerRadius = UDim.new(0, 6)
+        for _, v in pairs(mainFrame:GetChildren()) do v.Visible = true end
+    end
+end)
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, -20, 0, 35)
+toggleBtn.Position = UDim2.new(0, 10, 0, 40)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+toggleBtn.Text = "BÁM ĐÍT + GOD: OFF"
+toggleBtn.TextColor3 = Color3.new(1, 1, 1)
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.TextSize = 13
+toggleBtn.Parent = mainFrame
+Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 6)
+
+local espBtn = Instance.new("TextButton")
+espBtn.Size = UDim2.new(1, -20, 0, 35)
+espBtn.Position = UDim2.new(0, 10, 0, 85)
+espBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+espBtn.Text = "ESP: OFF"
+espBtn.TextColor3 = Color3.new(1, 1, 1)
+espBtn.Font = Enum.Font.GothamBold
+espBtn.TextSize = 13
+espBtn.Parent = mainFrame
+Instance.new("UICorner", espBtn).CornerRadius = UDim.new(0, 6)
+
+-- KHU VỰC DANH SÁCH NGƯỜI CHƠI
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1, -20, 0, 100) -- Chiều cao cố định
+scroll.Position = UDim2.new(0, 10, 0, 130)
+scroll.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 4
+scroll.ClipsDescendants = true -- CHỐNG ĐÈ
+scroll.Parent = mainFrame
+Instance.new("UICorner", scroll).CornerRadius = UDim.new(0, 6)
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 2)
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Parent = scroll
+
+-- KHUNG DEBUG (Nằm dưới, ZIndex cao hơn để đè lên nếu cần)
+local debugFrame = Instance.new("ScrollingFrame")
+debugFrame.Size = UDim2.new(1, -20, 0, 120)
+debugFrame.Position = UDim2.new(0, 10, 0, 240)
+debugFrame.BackgroundColor3 = Color3.fromRGB(5, 5, 5)
+debugFrame.BorderSizePixel = 0
+debugFrame.ScrollBarThickness = 4
+debugFrame.ZIndex = 10
+debugFrame.Parent = mainFrame
+Instance.new("UICorner", debugFrame).CornerRadius = UDim.new(0, 6)
+local debugLayout = Instance.new("UIListLayout")
+debugLayout.Padding = UDim.new(0, 2)
+debugLayout.SortOrder = Enum.SortOrder.LayoutOrder
+debugLayout.Parent = debugFrame
+
+local function log(msg, color)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 0, 20) -- Chiều cao cố định, đéo tự giãn
+    label.BackgroundTransparency = 1
+    label.Text = msg
+    label.TextColor3 = color or Color3.fromRGB(200, 200, 200)
+    label.Font = Enum.Font.Code
+    label.TextSize = 11
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextWrapped = true
+    label.Parent = debugFrame
+    task.wait()
+    debugFrame.CanvasSize = UDim2.new(0, 0, 0, debugLayout.AbsoluteContentSize.Y)
+    debugFrame.CanvasPosition = Vector2.new(0, debugLayout.AbsoluteContentSize.Y)
+end
+
+local stalking = false
+local targetPlayer = nil
+local godLoop = false
+
+local function setNoclip(state)
+    local char = LP.Character
+    if char then
+        for _, v in pairs(char:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = not state end
+        end
+    end
+end
+
+local function setGodMode(state)
+    godLoop = state
+    if state then
+        task.spawn(function()
+            while godLoop do
+                task.wait(0.1)
+                local char = LP.Character
+                if char then
+                    local hum = char:FindFirstChildOfClass("Humanoid")
+                    if hum then
+                        hum.MaxHealth = 1000000000
+                        hum.Health = 1000000000
+                        if not char:FindFirstChildOfClass("ForceField") then
+                            local ff = Instance.new("ForceField")
+                            ff.Visible = false
+                            ff.Parent = char
+                        end
+                    end
+                end
+            end
+        end)
+    else
+        local char = LP.Character
+        if char then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then hum.MaxHealth = 100; hum.Health = 100 end
+            local ff = char:FindFirstChildOfClass("ForceField")
+            if ff then ff:Destroy() end
+        end
+    end
+end
+
+local function updateList()
+    for _, child in pairs(scroll:GetChildren()) do
+        if child:IsA("TextButton") then child:Destroy() end
+    end
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LP then
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(1, 0, 0, 28)
+            btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+            btn.Text = p.Name
+            btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+            btn.Font = Enum.Font.SourceSansBold
+            btn.TextSize = 12
+            btn.Parent = scroll
+            Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+            if targetPlayer == p then
+                btn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
+                btn.TextColor3 = Color3.new(1, 1, 1)
+            end
+            btn.MouseButton1Click:Connect(function()
+                targetPlayer = p
+                updateList()
+                log("Chọn: "..p.Name, Color3.fromRGB(0, 255, 255))
+            end)
+        end
+    end
+    scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y)
+end
+
+updateList()
+Players.PlayerAdded:Connect(function(p) updateList() log("Vào: "..p.Name, Color3.fromRGB(0, 255, 0)) end)
+Players.PlayerRemoving:Connect(function(p)
+    if targetPlayer == p then
+        targetPlayer = nil; stalking = false
+        toggleBtn.Text = "BÁM ĐÍT + GOD: OFF"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+        setGodMode(false)
+        setNoclip(false)
+    end
+    updateList()
+end)
+
+toggleBtn.MouseButton1Click:Connect(function()
+    if not targetPlayer then
+        toggleBtn.Text = "CHƯA CHỌN MỤC TIÊU!"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+        log("Lỗi: Chưa chọn ai!", Color3.fromRGB(255, 50, 50))
+        task.wait(1.5); toggleBtn.Text = "BÁM ĐÍT + GOD: OFF"; return
+    end
+    stalking = not stalking
+    if stalking then
+        toggleBtn.Text = "BÁM ĐÍT + GOD: ON"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 100)
+        setGodMode(true)
+        log("Bật bám + God: "..targetPlayer.Name, Color3.fromRGB(0, 255, 0))
+    else
+        toggleBtn.Text = "BÁM ĐÍT + GOD: OFF"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+        setGodMode(false)
+        setNoclip(false)
+        log("Đã tắt bám + God.", Color3.fromRGB(255, 200, 0))
+    end
+end)
+
+RunService.Heartbeat:Connect(function()
+    if not stalking or not targetPlayer then return end
+    local myChar = LP.Character
+    local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+    local targetChar = targetPlayer.Character
+    local targetHRP = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+    
+    if myHRP and targetHRP and myHum then
+        setNoclip(true)
+        local targetPos = targetHRP.Position
+        local targetLook = targetHRP.CFrame.LookVector
+        
+        local behindPos = targetPos - (targetLook * 2.5)
+        local targetCF = CFrame.new(behindPos, targetPos)
+        
+        local dist = (myHRP.Position - behindPos).Magnitude
+        if dist > 1 then
+            myHRP.CFrame = myHRP.CFrame:Lerp(targetCF, 0.5)
+        else
+            myHRP.CFrame = targetCF
+        end
+    end
+end)
+
+local espEnabled = false
+local espFolder = Instance.new("Folder", sg)
+espBtn.MouseButton1Click:Connect(function()
+    espEnabled = not espEnabled
+    if espEnabled then
+        espBtn.Text = "ESP: ON"
+        espBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 100)
+        log("ESP: BẬT", Color3.fromRGB(0, 255, 0))
+    else
+        espBtn.Text = "ESP: OFF"
+        espBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+        log("ESP: TẮT", Color3.fromRGB(255, 50, 50))
+        for _, o in pairs(espFolder:GetChildren()) do o:Destroy() end
+    end
+end)
+
+local cam = workspace.CurrentCamera
+local function get2D(worldPos)
+    local screenPos, onScreen = cam:WorldToViewportPoint(worldPos)
+    if onScreen and screenPos.Z > 0 then
+        return Vector2.new(screenPos.X, screenPos.Y), true
+    end
+    return Vector2.new(0, 0), false
+end
+
+RunService.RenderStepped:Connect(function()
+    if not espEnabled then return end
+    local myChar = LP.Character
+    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LP and p.Character then
+            local head = p.Character:FindFirstChild("Head")
+            local hrp = p.Character:FindFirstChild("HumanoidRootPart")
+            local hum = p.Character:FindFirstChildOfClass("Humanoid")
+            if head and hrp and hum and hum.Health > 0 and myRoot then
+                local dist = (myRoot.Position - hrp.Position).Magnitude
+                local nameTag = espFolder:FindFirstChild("Name_"..p.Name)
+                if dist <= 500 then
+                    local pos, onScreen = get2D(head.Position + Vector3.new(0, 1.5, 0))
+                    if onScreen then
+                        if not nameTag then
+                            nameTag = Instance.new("TextLabel")
+                            nameTag.Name = "Name_"..p.Name
+                            nameTag.Parent = espFolder
+                            nameTag.BackgroundTransparency = 1
+                            nameTag.TextColor3 = Color3.fromRGB(0, 255, 0)
+                            nameTag.TextStrokeTransparency = 0
+                            nameTag.Font = Enum.Font.GothamBold
+                            nameTag.TextSize = 14
+                            nameTag.Size = UDim2.new(0, 200, 0, 20)
+                            nameTag.ZIndex = 5
+                        end
+                        nameTag.Text = p.Name.." ["..math.floor(dist).."]"
+                        nameTag.Visible = true
+                        nameTag.Position = UDim2.new(0, pos.X - 100, 0, pos.Y - 20)
+                    else
+                        if nameTag then nameTag.Visible = false end
+                    end
+                else
+                    if nameTag then nameTag.Visible = false end
+                end
+            end
+        end
+    end
+end)
+
+log("=== VEX AURA SEX STARTED ===", Color3.fromRGB(255, 50, 50))
