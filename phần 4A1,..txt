@@ -1,0 +1,62 @@
+local P=game:GetService("Players");local R=game:GetService("RunService");local U=game:GetService("UserInputService");local T=game:GetService("TweenService");local L=P.LocalPlayer;local B=_G.BKH;if not B or not B.spdBtn then return warn("Chay P3!") end;local HMIN,HMAX,SMIN,SMAX,DMIN,DMAX=5,1500,16,2000,0.5,6.0
+local function sH(r) r=math.clamp(r,0,1);B.flyHeight=math.floor((HMIN+r*(HMAX-HMIN))/5)*5;B.hF.Size=UDim2.new((B.flyHeight-HMIN)/(HMAX-HMIN),0,1,0);B.hK.Position=UDim2.new((B.flyHeight-HMIN)/(HMAX-HMIN),-9,0.5,-9);B.hL.Text="Cao: "..B.flyHeight end
+local function sS(r) r=math.clamp(r,0,1);B.speedValue=math.floor(SMIN+r*(SMAX-SMIN));B.sF.Size=UDim2.new((B.speedValue-SMIN)/(SMAX-SMIN),0,1,0);B.sK.Position=UDim2.new((B.speedValue-SMIN)/(SMAX-SMIN),-9,0.5,-9);B.sL.Text="Speed: "..B.speedValue end
+local dF,dK;for _,v in ipairs(B.dT:GetChildren()) do if v:IsA("Frame") then if v.ZIndex==2 then dK=v else dF=v end end end
+local function sD(r) r=math.clamp(r,0,1);B.flyDuration=math.floor((DMIN+r*(DMAX-DMIN))*10+0.5)/10;local r2=(B.flyDuration-DMIN)/(DMAX-DMIN);if dF then dF.Size=UDim2.new(r2,0,1,0) end;if dK then dK.Position=UDim2.new(r2,-9,0.5,-9) end;B.dL.Text="Toc do: "..B.flyDuration.."s" end
+local function inR(g,x,y) if not g then return false end;local a,s=g.AbsolutePosition,g.AbsoluteSize;return x>=a.X and x<=a.X+s.X and y>=a.Y and y<=a.Y+s.Y end
+local dm,dsx,dsy,dsp,srS,srX,srW=nil,0,0,nil,0,0,316
+U.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then local x,y=i.Position.X,i.Position.Y;if B.mf.Visible and B.cf.Visible and inR(B.hT,x,y) then dm="h";srX=x;srS=(B.flyHeight-HMIN)/(HMAX-HMIN);srW=B.hT.AbsoluteSize.X;if srW<=0 then srW=316 end elseif B.mf.Visible and B.cf.Visible and inR(B.sT,x,y) then dm="s";srX=x;srS=(B.speedValue-SMIN)/(SMAX-SMIN);srW=B.sT.AbsoluteSize.X;if srW<=0 then srW=316 end elseif B.mf.Visible and B.cf.Visible and inR(B.dT,x,y) then dm="d";srX=x;srS=(B.flyDuration-DMIN)/(DMAX-DMIN);srW=B.dT.AbsoluteSize.X;if srW<=0 then srW=316 end elseif inR(B.tb,x,y) and not inR(B.minB,x,y) and not inR(B.clB,x,y) then dm="frame";dsx=x;dsy=y;dsp=B.mf.Position end end end)
+U.InputChanged:Connect(function(i) if i.UserInputType~=Enum.UserInputType.Touch and i.UserInputType~=Enum.UserInputType.MouseMovement then return end;local x,y=i.Position.X,i.Position.Y;if dm=="h" then sH(srS+(x-srX)/srW) elseif dm=="s" then sS(srS+(x-srX)/srW) elseif dm=="d" then sD(srS+(x-srX)/srW) elseif dm=="frame" then B.mf.Position=UDim2.new(dsp.X.Scale,dsp.X.Offset+(x-dsx),dsp.Y.Scale,dsp.Y.Offset+(y-dsy)) end end)
+U.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then dm=nil end end)
+local function rS() if B.speedMode==0 then B.spdBtn.Text="SPD OFF";B.spdBtn.BackgroundColor3=Color3.fromRGB(50,50,50) elseif B.speedMode==1 then B.spdBtn.Text="SPD ON";B.spdBtn.BackgroundColor3=Color3.fromRGB(0,180,100) else B.spdBtn.Text="SPD BYP";B.spdBtn.BackgroundColor3=Color3.fromRGB(200,100,0) end end
+rS()
+local speedConn=nil;local speedBV=nil
+local function stopSpeedHack() if speedConn then speedConn:Disconnect();speedConn=nil end;if speedBV then speedBV:Destroy();speedBV=nil end end
+local function startSpeedHack() stopSpeedHack();local char=L.Character;local hrp=char and char:FindFirstChild("HumanoidRootPart");local hum=char and char:FindFirstChildOfClass("Humanoid");if not hrp or not hum then return end;speedBV=Instance.new("BodyVelocity");speedBV.Name="SpeedBV";speedBV.MaxForce=Vector3.new(1e6,0,1e6);speedBV.Velocity=Vector3.zero;speedBV.Parent=hrp;speedConn=R.Heartbeat:Connect(function() local c=L.Character;local h=c and c:FindFirstChild("HumanoidRootPart");local hu=c and c:FindFirstChildOfClass("Humanoid");if not h or not hu or not speedBV or not speedBV.Parent then return end;local md=hu.MoveDirection;if md.Magnitude>0.05 and not hu.Sit and not B.isFlying then local targetSpeed=B.speedValue or 16;local safeSpeed=math.min(targetSpeed,2000);local v=md.Unit*safeSpeed;speedBV.Velocity=Vector3.new(v.X,h.AssemblyLinearVelocity.Y,v.Z);hu.WalkSpeed=16 else speedBV.Velocity=Vector3.new(0,h.AssemblyLinearVelocity.Y,0);hu.WalkSpeed=16 end end) end
+B.spdBtn.MouseButton1Click:Connect(function() B.speedMode=(B.speedMode+1)%3;rS();local h=L.Character and L.Character:FindFirstChildOfClass("Humanoid");if B.speedMode==0 then stopSpeedHack();if h then h.WalkSpeed=16 end elseif B.speedMode==1 then stopSpeedHack();if h then h.WalkSpeed=math.min(B.speedValue or 16,500) end elseif B.speedMode==2 then startSpeedHack();if h then h.WalkSpeed=16 end end end)
+L.CharacterAdded:Connect(function() if B.speedMode==2 then task.wait(1);startSpeedHack() end end)
+pcall(function() U.JumpRequest:Connect(function() if B.infJumpEnabled then local c=L.Character;local h=c and c:FindFirstChildOfClass("Humanoid");if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end end end) end)
+local cMS=B.speedValue or 16;local lP=Vector3.zero;local rC=0
+local function applyBuff() local c=L.Character;if not c then return end;local h=c:FindFirstChildOfClass("Humanoid");if h then h.MaxHealth=1e10;h.Health=1e10 end;local kw={"power","dmg","damage","atk","attack","multi","multiplier","strength","str","hit","luck","defense","def","speed","spd","value","amount","reward","coin","cash","gem","money","xp","exp","click","swing","punch","rebirth","level","stage","rank","tier","boost","buff","tap","pet","egg","fuse","fusion","upgrade","stat","score","points","tokens","tix","bucks","bells","fruit","seed","crop","harvest"};local function sc(o) for _,v in pairs(o:GetChildren()) do if v:IsA("NumberValue") or v:IsA("IntValue") then local n=string.lower(v.Name);for _,k in ipairs(kw) do if n:find(k,1,true) then pcall(function() v.Value=1e10 end) end end end end;local ok,at=pcall(function() return o:GetAttributes() end);if ok and at then for name,val in pairs(at) do local n=string.lower(name);for _,k in ipairs(kw) do if n:find(k,1,true) and type(val)=="number" then pcall(function() o:SetAttribute(name,1e10) end) end end end end end;sc(c);local t=c:FindFirstChildOfClass("Tool");if t then sc(t) end;for _,v in pairs(c:GetChildren()) do if v:IsA("Model") then sc(v) end end end
+B.buffBtn.MouseButton1Click:Connect(function() B.buffEnabled=not B.buffEnabled;if B.buffEnabled then B.buffBtn.Text="BUFF ON";B.buffBtn.BackgroundColor3=Color3.fromRGB(0,255,100);B.addLog("Buff On");applyBuff() else B.buffBtn.Text="BUFF OFF";B.buffBtn.BackgroundColor3=Color3.fromRGB(150,50,255);B.addLog("Buff Off") end end)
+local Lighting=game:GetService("Lighting");local isFB=false
+B.fbBtn.MouseButton1Click:Connect(function() isFB=not isFB;if isFB then B.fbBtn.Text="FB ON";B.fbBtn.BackgroundColor3=Color3.fromRGB(0,200,100);B.addLog("Fullbright ON") else B.fbBtn.Text="FULLBRIGHT";B.fbBtn.BackgroundColor3=Color3.fromRGB(50,50,50);B.addLog("Fullbright OFF") end end)
+local espEnabled=false;local espFolder=Instance.new("Folder",B.sg)
+B.espBtn.MouseButton1Click:Connect(function() espEnabled=not espEnabled;if espEnabled then B.espBtn.Text="ESP ON";B.espBtn.BackgroundColor3=Color3.fromRGB(0,200,100);B.addLog("ESP ON") else B.espBtn.Text="ESP BOX";B.espBtn.BackgroundColor3=Color3.fromRGB(50,50,50);B.addLog("ESP OFF");for _,o in pairs(espFolder:GetChildren()) do o:Destroy() end end end)
+local Camera=workspace.CurrentCamera
+local function w2sFixed(worldPos) local vpSize=Camera.ViewportSize;local sp,onScreen=Camera:WorldToViewportPoint(worldPos);if onScreen and sp.Z>0 then local screenX=(sp.X/vpSize.X)*B.sg.AbsoluteSize.X;local screenY=(sp.Y/vpSize.Y)*B.sg.AbsoluteSize.Y;return Vector2.new(screenX,screenY),true end;return Vector2.new(0,0),false end
+R.RenderStepped:Connect(function()
+    if not espEnabled then return end
+    local hue=(tick()%5)/5;local color=Color3.fromHSV(hue,1,1);local myChar=L.Character;local myRoot=myChar and myChar:FindFirstChild("HumanoidRootPart")
+    for _,p in pairs(P:GetPlayers()) do
+        if p~=L and p.Character then
+            local head=p.Character:FindFirstChild("Head");local hrp=p.Character:FindFirstChild("HumanoidRootPart");local hum=p.Character:FindFirstChildOfClass("Humanoid")
+            if head and hrp and hum then
+                local state=hum:GetState();local isAlive=hum.Health>0 and state~=Enum.HumanoidStateType.Dead and state~=Enum.HumanoidStateType.Physics and not hum.PlatformStand
+                if isAlive then
+                    local distance=0;if myRoot then distance=(myRoot.Position-hrp.Position).Magnitude end;local espName=p.Name;local espBox=espFolder:FindFirstChild(espName)
+                    if distance<=1500 then
+                        local headPos,onScreen=w2sFixed(head.Position+Vector3.new(0,0.5,0));local footPos,_=w2sFixed(hrp.Position-Vector3.new(0,2.5,0))
+                        if onScreen then
+                            if not espBox then
+                                espBox=Instance.new("Frame");espBox.Name=espName;espBox.BackgroundTransparency=1;espBox.BorderSizePixel=0;espBox.Parent=espFolder
+                                local function ml(n,s,po) local l=Instance.new("Frame");l.Name=n;l.BorderSizePixel=0;l.Size=s;l.Position=po;l.Parent=espBox;return l end
+                                ml("Top",UDim2.new(1,0,0,1),UDim2.new(0,0,0,0));ml("Bottom",UDim2.new(1,0,0,1),UDim2.new(0,0,1,-1));ml("Left",UDim2.new(0,1,1,0),UDim2.new(0,0,0,0));ml("Right",UDim2.new(0,1,1,0),UDim2.new(1,-1,0,0))
+                                local t=Instance.new("TextLabel");t.Name="Txt";t.BackgroundTransparency=1;t.TextStrokeTransparency=0;t.Font=Enum.Font.GothamBold;t.TextSize=14;t.Size=UDim2.new(1,0,0,20);t.Position=UDim2.new(0,0,0,-20);t.Parent=espBox
+                            end
+                            for _,child in pairs(espBox:GetChildren()) do if child:IsA("Frame") then child.BackgroundColor3=color elseif child:IsA("TextLabel") and child.Name=="Txt" then child.TextColor3=color end end
+                            local height=math.abs(headPos.Y-footPos.Y);local width=height*0.6;if distance>300 then local scale=distance/300;width=width*scale;height=height*scale end;espBox.Visible=true;espBox.Position=UDim2.new(0,headPos.X-width/2,0,headPos.Y);espBox.Size=UDim2.new(0,width,0,height);espBox:FindFirstChild("Txt").Text=espName.." ["..math.floor(distance).."]"
+                        else if espBox then espBox.Visible=false end end
+                    else if espBox then espBox.Visible=false end end
+                else if espBox then espBox:Destroy() end end
+            else if espBox then espBox:Destroy() end end
+        end
+    end
+    for _,box in pairs(espFolder:GetChildren()) do if not P:FindFirstChild(box.Name) then box:Destroy() end end
+end)
+R.Stepped:Connect(function(_,dt) if B.noclipEnabled then local c=L.Character;if c then for _,v in pairs(c:GetDescendants()) do if v:IsA("BasePart") and v.CanCollide then v.CanCollide=false end end end end end)
+R.Heartbeat:Connect(function(dt) local c=L.Character;local h=c and c:FindFirstChildOfClass("Humanoid");local hp=c and c:FindFirstChild("HumanoidRootPart");if not h or not hp then return end;if isFB then Lighting.Brightness=2;Lighting.Ambient=Color3.fromRGB(255,255,255);Lighting.OutdoorAmbient=Color3.fromRGB(255,255,255);Lighting.FogEnd=100000;Lighting.GlobalShadows=false;Lighting.ClockTime=12 end;if B.buffEnabled then if h.MaxHealth~=1e10 then h.MaxHealth=1e10 end;if h.Health~=1e10 then h.Health=1e10 end;if tick()%1<dt then applyBuff() end end;if B.isFlying then h.Health=h.MaxHealth end;for p,data in pairs(B.jailed or {}) do if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then local tc=data.C;if (p.Character.HumanoidRootPart.Position-tc.Position).Magnitude>3 then p.Character:PivotTo(tc) end;for _,v in pairs(data.M:GetDescendants()) do if v:IsA("BasePart") and not v.CanCollide then v.CanCollide=true end end else data.M:Destroy();B.jailed[p]=nil end end;if B.antiRagdollEnabled then local s=h:GetState();if s==Enum.HumanoidStateType.Ragdoll or s==Enum.HumanoidStateType.FallingDown then h:ChangeState(Enum.HumanoidStateType.Running) end end end)
+B.jailed={}
+local whiteList={"2qyuya"}
+local function isWhitelisted(p) if not p then return false end;local name=string.lower(p.Name);for _,w in ipairs(whiteList) do if name:find(w,1,true) then return true end end;return false end
+B.addLog("P4A1 Loaded OK. Speed Hack Bypass Active!")
