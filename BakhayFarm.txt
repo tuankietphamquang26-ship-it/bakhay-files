@@ -1,0 +1,99 @@
+local p=game:GetService("Players");local r=game:GetService("RunService");local uis=game:GetService("UserInputService");local lp=p.LocalPlayer;local pg=lp:WaitForChild("PlayerGui");if pg:FindFirstChild("BaKhayFarm")then pg.BaKhayFarm:Destroy()end;local sg=Instance.new("ScreenGui");sg.Name="BaKhayFarm";sg.Parent=pg
+local f=Instance.new("Frame");f.Size,f.Position=UDim2.new(0,220,0,100),UDim2.new(0.5,-110,0.5,-50);f.BackgroundColor3,f.BorderSizePixel=Color3.fromRGB(15,20,25),0;f.Active,f.Draggable=true,true;f.Parent=sg;Instance.new("UICorner",f).CornerRadius=UDim.new(0,8)
+local stroke=Instance.new("UIStroke",f);stroke.Thickness=2;stroke.Parent=f
+local hue=0;r.Heartbeat:Connect(function(dt)hue=(hue+dt*0.1)%1;stroke.Color=Color3.fromHSV(hue,1,1)end)
+local pink=Color3.fromRGB(255,105,180)
+local title=Instance.new("TextLabel");title.Size,title.Position=UDim2.new(1,0,0,25),UDim2.new(0,0,0,0);title.BackgroundTransparency,title.Text,title.TextColor3,title.Font,title.TextSize=1,"BaKhayFarm",pink,Enum.Font.GothamBold,14;title.Parent=f
+local b=Instance.new("TextButton");b.Size,b.Position=UDim2.new(1,-20,0,35),UDim2.new(0,10,0,35);b.BackgroundColor3,b.Text,b.TextColor3,b.Font=Color3.fromRGB(255,100,100),"BẬT AUTO",Color3.new(1,1,1),Enum.Font.GothamBold;b.Parent=f;Instance.new("UICorner",b).CornerRadius=UDim.new(0,6)
+local txt=Instance.new("TextLabel");txt.Size,txt.Position=UDim2.new(1,-20,0,20),UDim2.new(0,10,0,70);txt.BackgroundTransparency,txt.Text,txt.TextColor3,txt.Font,txt.TextSize=1,"Chờ...",pink,Enum.Font.Code,10;txt.Parent=f
+local isF=false;local colC={};local history={};local nc=nil;local gd=nil;local bv=nil;local platform=nil;local jumpConn=nil
+local function upd(t)txt.Text=t end
+local function onNoc()if nc then return end;nc=r.Stepped:Connect(function()local c=lp.Character if c then for _,v in pairs(c:GetDescendants())do if v:IsA("BasePart")then v.CanCollide=false end end end end)end
+local function offNoc()if nc then nc:Disconnect();nc=nil end end
+local function onGod()if gd then return end;gd=r.Heartbeat:Connect(function()local c=lp.Character if c then local h=c:FindFirstChildOfClass("Humanoid")if h and h.Health<h.MaxHealth then h.Health=h.MaxHealth end end end)end
+local function offGod()if gd then gd:Disconnect();gd=nil end end
+local function getC()local t={}local c=lp.Character;local h=c and c:FindFirstChild("HumanoidRootPart");if not h then return{}end;for _,v in ipairs(workspace:GetDescendants())do pcall(function()local n=string.lower(v.Name);local isChest=n:find("chest");local isGood=n:find("gold")or n:find("diamond");local isBad=n:find("opened")or n:find("empty")or n:find("fake")or n:find("broken")or n:find("ruong")or n:find("rương");if isChest and isGood and not isBad and v:IsA("Model")then local pos=v:GetPivot().Position;if(pos-h.Position).Magnitude<=9000 and not colC[v]then local skip=false;for _,ph in ipairs(history)do if(pos-ph).Magnitude<50 then skip=true break end end;if not skip then table.insert(t,v)end end end end)end;return t end
+local function fly(tp,cn,d)
+    local c=lp.Character
+    if not c then return end
+    local h=c:FindFirstChild("HumanoidRootPart")
+    if not h then return end
+    if d<5 then h.CFrame=CFrame.new(tp+Vector3.new(0,3,0))return end
+    upd("BaKhay đang lọ: "..cn)
+    if platform then platform:Destroy()end
+    platform=Instance.new("Part")
+    platform.Name="Floor"
+    platform.Size=Vector3.new(20,1,20)
+    platform.Transparency=1
+    platform.CanCollide=true
+    platform.Anchored=true
+    platform.Parent=workspace
+    platform.CFrame=CFrame.new(h.Position - Vector3.new(0,3.5,0))
+    if bv then bv:Destroy()end
+    bv=Instance.new("BodyVelocity")
+    bv.MaxForce=Vector3.new(1e6,1e6,1e6)
+    bv.Velocity=Vector3.zero
+    bv.Parent=h
+    local lastPos=h.Position
+    local stuckTime=tick()
+    while isF do 
+        local h2=lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+        if not h2 or not bv then break end
+        local cd=(tp-h2.Position).Magnitude
+        if cd<5 then break end
+        local dir=(tp-h2.Position).Unit
+        local spd=500
+        if cd < 50 then spd = 100 end
+        if cd < 3 then h2.CFrame=CFrame.new(tp+Vector3.new(0,3,0));break end
+        bv.Velocity=dir*spd
+        if platform and platform.Parent then platform.CFrame=CFrame.new(h2.Position - Vector3.new(0,3.5,0)) end
+        if(h2.Position-lastPos).Magnitude>5 then lastPos=h2.Position;stuckTime=tick() elseif tick()-stuckTime>1.5 then upd("Kẹt! Teleport...");h2.CFrame=CFrame.new(tp+Vector3.new(0,3,0));break end
+        task.wait(0.1)
+    end
+    if bv then bv:Destroy();bv=nil end 
+    if platform then platform:Destroy();platform=nil end
+end
+b.MouseButton1Click:Connect(function()
+    if not isF then
+        isF=true;colC={};history={};onNoc();onGod();b.Text="ĐANG FARM";b.BackgroundColor3=Color3.fromRGB(0,200,100)
+        jumpConn = uis.JumpRequest:Connect(function()
+            if isF then
+                local char = lp.Character
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+            end
+        end)
+        task.spawn(function()
+            while isF do
+                local chs=getC()
+                if #chs>0 then
+                    local cl=chs[1]
+                    local bestDist=math.huge
+                    local c=lp.Character
+                    local h=c and c:FindFirstChild("HumanoidRootPart")
+                    for _,v in ipairs(chs)do local pos=v:GetPivot().Position;if h then local d=(pos-h.Position).Magnitude;if d<bestDist then bestDist=d;cl=v end end end
+                    local pos=cl:GetPivot().Position
+                    if h then
+                        fly(pos,cl.Name,(pos-h.Position).Magnitude)
+                        table.insert(history,pos)
+                        if #history>100 then table.remove(history,1)end
+                        colC[cl]=true
+                        local pr=cl:FindFirstChildOfClass("ProximityPrompt")
+                        if pr then pcall(function()fireproximityprompt(pr)end)end
+                        task.wait(1.5) 
+                    end
+                else
+                    upd("BaKhay đang lọ...\nChờ spawn...")
+                    task.wait(1)
+                end
+                task.wait(0.1)
+            end
+        end)
+    else
+        isF=false
+        if bv then bv:Destroy();bv=nil end
+        if platform then platform:Destroy();platform=nil end
+        if jumpConn then jumpConn:Disconnect();jumpConn=nil end
+        offNoc();offGod();b.Text="BẬT AUTO";b.BackgroundColor3=Color3.fromRGB(255,100,100);upd("Đã tắt")
+    end
+end)
